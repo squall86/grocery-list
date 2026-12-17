@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2f7d4f">
+<meta name="referrer" content="no-referrer">
+<title>Grocery list</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f3f5f2; --card: #fff; --ink: #1c2420; --muted: #66736b; --line: #e1e6e0;
+    --accent: #2f7d4f; --accent-ink: #fff; --soft: #e5f1e8; --warn: #a2551b; --warn-soft: #fbeee3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121614; --card: #1c221e; --ink: #e8ece9; --muted: #95a39a; --line: #2c3530;
+      --accent: #5cb984; --accent-ink: #0e1a12; --soft: #1f3327; --warn: #f0a36a; --warn-soft: #3a2a1d;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 16px 10px;
+    box-shadow: 0 1px 0 var(--line);
+    padding-top: max(14px, env(safe-area-inset-top)); }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .progress { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .money { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .money b { color: var(--ink); }
+  nav { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
+  nav button { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 1px solid var(--line);
+    font-size: 15px; white-space: nowrap; }
+  nav button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  nav small { opacity: .8; margin-left: 4px; }
+  main { padding: 4px 12px 120px; max-width: 640px; margin: 0 auto; }
+  .notice { margin: 8px 4px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 15px; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 6px 6px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .line { display: flex; align-items: flex-start; gap: 12px; background: var(--card); border-radius: 14px;
+    padding: 12px; margin: 6px 0; box-shadow: 0 1px 0 var(--line); }
+  .tick { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--muted); margin-top: 1px;
+    display: grid; place-items: center; }
+  .tick::after { content: ""; width: 9px; height: 15px; border: solid transparent; border-width: 0 3px 3px 0;
+    transform: rotate(45deg) translate(-1px, -2px); }
+  .got .tick { background: var(--accent); border-color: var(--accent); }
+  .got .tick::after { border-color: var(--accent-ink); }
+  .body { flex: 1; min-width: 0; }
+  .name { font-weight: 650; text-align: left; }
+  .amt { color: var(--muted); font-size: 15px; }
+  .buy { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+    background: var(--soft); color: var(--accent); vertical-align: 2px; }
+  .what { color: var(--muted); font-size: 14px; margin-top: 3px; overflow-wrap: anywhere; }
+  .what b { color: var(--ink); font-weight: 600; }
+  .side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .aisle { min-width: 46px; text-align: center; font-weight: 700; font-size: 14px; padding: 4px 8px; border-radius: 8px;
+    background: var(--soft); color: var(--accent); }
+  .nothere { font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+  .got { opacity: .55; }
+  .got .name { text-decoration: line-through; }
+  .not { background: var(--warn-soft); box-shadow: none; }
+  .not .tick { border-style: dashed; }
+  .alt { color: var(--warn); font-size: 14px; margin-top: 4px; }
+  .actions { text-align: center; margin: 30px 0 10px; }
+  .actions button { color: var(--muted); font-size: 15px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 99px; }
+  #undo { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 18px; align-items: center; background: var(--ink); color: var(--bg); padding: 12px 18px;
+    border-radius: 99px; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 92vw; }
+  #undo button { color: var(--accent); font-weight: 700; filter: brightness(1.3); }
+  #undo[hidden] { display: none; }
+  dialog { border: 0; border-radius: 18px 18px 0 0; margin: auto auto 0; width: 100%; max-width: 640px; padding: 20px 20px 28px;
+    background: var(--card); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h3 { margin: 0 0 4px; font-size: 20px; }
+  dialog li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+  dialog li span { color: var(--muted); }
+  dialog .close { margin-top: 16px; width: 100%; padding: 12px; border-radius: 12px; background: var(--soft); color: var(--accent); font-weight: 650; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grocery list</h1>
+  <div class="sub" id="days"></div>
+  <div class="progress" id="progress" hidden><div class="bar"><i id="bar"></i></div><span id="count"></span></div>
+  <div class="money" id="money"></div>
+  <nav id="tabs" role="tablist"></nav>
+</header>
+<main>
+  <div id="notice" class="notice" hidden></div>
+  <div id="list"></div>
+</main>
+<div id="undo" role="status" hidden><span id="undo-text"></span><button id="undo-go">Undo</button></div>
+<dialog id="sheet">
+  <h3 id="sheet-name"></h3>
+  <div class="sub" id="sheet-need"></div>
+  <ul id="sheet-uses"></ul>
+  <form method="dialog"><button class="close">Close</button></form>
+</dialog>
+<script src="list.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
